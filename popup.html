@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Создание транспорта</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font: 13.5px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      width: 660px;
+      min-height: 480px;
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    h1 { font-size: 17px; margin: 0; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 10px;
+      border: 1px solid #8885;
+      border-radius: 6px;
+      font: inherit;
+      background: Canvas;
+      color: CanvasText;
+    }
+    textarea {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    .row-tight { margin-top: 0; }
+    .col { flex: 1; min-width: 180px; }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #8885;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button.secondary { background: transparent; color: inherit; }
+    button.warning-btn { background: #d97706; color: #fff; border-color: #b45309; }
+    button.success-btn { background: #16a34a; color: #fff; border-color: #15803d; }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Combobox */
+    .combo { position: relative; flex: 1; }
+    .combo-input-wrap { position: relative; display: flex; align-items: center; }
+    .combo-input-wrap input { padding-right: 54px; }
+    .combo-btns { position: absolute; right: 6px; display: flex; gap: 4px; }
+    .combo-btns button {
+      padding: 2px 6px;
+      font-size: 13px;
+      background: transparent;
+      color: inherit;
+      border: none;
+    }
+    .combo-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 2px);
+      max-height: 240px;
+      overflow-y: auto;
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid #8886;
+      border-radius: 6px;
+      z-index: 20;
+      box-shadow: 0 8px 22px #0003;
+      display: none;
+    }
+    .combo-list.open { display: block; }
+    .combo-item {
+      padding: 7px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #8882;
+    }
+    .combo-item:last-child { border-bottom: none; }
+    .combo-item:hover, .combo-item.active { background: #2563eb22; }
+    .hint { font-size: 11.5px; opacity: 0.78; margin-top: 4px; }
+
+    .chk-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 10px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Status & Action Cards */
+    .status {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid #8884;
+      background: #8881;
+      display: none;
+      white-space: pre-line;
+    }
+    .status.show { display: block; }
+    .status.ok { border-color: #16a34a88; background: #16a34a18; color: #15803d; }
+    .status.err { border-color: #dc262688; background: #dc262618; color: #b91c1c; }
+    .status.warn { border-color: #d9770688; background: #d9770618; }
+    @media (prefers-color-scheme: dark) {
+      .status.ok { color: #4ade80; }
+      .status.err { color: #f87171; }
+    }
+
+    .card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid #8885;
+      background: #8881;
+      display: none;
+    }
+    .card.show { display: block; }
+    .card-title { font-weight: 700; margin-bottom: 6px; font-size: 14px; }
+    .audit-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0 6px;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .audit-filter-input {
+      margin: 4px 0 8px;
+      padding: 6px 9px !important;
+      font-size: 12.5px !important;
+    }
+    .card-list {
+      margin: 4px 0 10px;
+      padding: 0;
+      list-style: none;
+      max-height: 230px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      border: 1px solid #8883;
+      border-radius: 4px;
+      background: Canvas;
+    }
+    .card-list li { border-bottom: 1px solid #8882; }
+    .card-list li:last-child { border-bottom: none; }
+    .audit-item-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      margin: 0;
+      font-weight: 400;
+      cursor: pointer;
+      user-select: none;
+    }
+    .audit-item-row:hover { background: #2563eb14; }
+    .audit-item-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .audit-item-text { flex: 1; line-height: 1.35; }
+
+    /* History table */
+    .history-table-wrap {
+      max-height: 230px;
+      overflow: auto;
+      margin-top: 8px;
+      border: 1px solid #8884;
+      border-radius: 4px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 5px 8px; border-bottom: 1px solid #8883; text-align: left; }
+    th { background: #8882; position: sticky; top: 0; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: #0007;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid #8886;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 610px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 28px #0005;
+    }
+    .modal-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid #8884;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .modal-body h3 { margin: 10px 0 4px; font-size: 14px; }
+    .modal-body h3:first-child { margin-top: 0; }
+    .modal-body p { margin: 4px 0 8px; }
+    .modal-body ul { margin: 4px 0 8px; padding-left: 18px; }
+    .modal-body li { margin-bottom: 4px; }
+    .cfg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+    .cfg-grid label { margin-top: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>WMS Transport Creator <span id="serverBadge" class="hint" style="font-weight:400;"></span></h1>
+    <div class="header-actions">
+      <button id="configBtn" type="button" class="secondary small" title="Настройки сервера, склада и конфиг-файла">Настройки / Конфиг</button>
+      <button id="faqBtn" type="button" class="secondary small" title="Подробная инструкция простым языком">FAQ / Справка</button>
+      <button id="historyBtn" type="button" class="secondary small">История (0)</button>
+    </div>
+  </div>
+
+  <label for="groupInput">Направление (группа организаций)</label>
+  <div class="row row-tight">
+    <div id="groupCombo" class="combo">
+      <div class="combo-input-wrap">
+        <input id="groupInput" type="text" placeholder="Начните вводить направление…" autocomplete="off" />
+        <input id="groupValue" type="hidden" />
+        <div class="combo-btns">
+          <button id="clearGroup" type="button" title="Очистить">×</button>
+          <button id="toggleGroup" type="button" title="Открыть список">▾</button>
+        </div>
+      </div>
+      <div id="groupList" class="combo-list"></div>
+    </div>
+    <button id="groupsBtn" type="button" class="secondary" title="Обновить список направлений из системы">Обновить</button>
+  </div>
+  <div id="filterCount" class="hint"></div>
+
+  <div class="row">
+    <div class="col">
+      <label for="modelInput">Модель (необязательно)</label>
+      <input id="modelInput" type="text" placeholder="Например: Газель" />
+    </div>
+    <div class="col">
+      <label for="numberInput">Номер машины (необязательно)</label>
+      <input id="numberInput" type="text" placeholder="Пусто = название направления" />
+    </div>
+  </div>
+
+  <label class="chk-row">
+    <input id="autoLoadOrders" type="checkbox" checked />
+    <span>Сразу найти и привязать свободные расходы по направлению</span>
+  </label>
+
+  <div class="row">
+    <button id="runBtn" type="button" title="Создать машину по выбранному направлению">Создать машину</button>
+    <button id="findOrdersBtn" type="button" class="secondary" title="Найти свободные расходы по выбранному направлению">Найти заказы</button>
+    <button id="auditOrdersBtn" type="button" class="secondary" title="Проверяет расходы без привязанной машины. Если у расхода заполнено направление и машина ещё не создана — предложит выбрать направления, создать машины и привязать расходы.">Проверить расходы</button>
+  </div>
+
+  <div id="statusBox" class="status"></div>
+
+  <!-- Карточка подтверждения для одного направления -->
+  <div id="singleActionCard" class="card">
+    <div id="singleCardTitle" class="card-title"></div>
+    <div id="singleCardDesc"></div>
+    <div id="duplicateSelectWrap" style="margin-top: 8px; display: none;">
+      <select id="duplicateTargetSelect"></select>
+    </div>
+    <div class="row">
+      <button id="attachExistingBtn" type="button" class="success-btn">Привязать к найденной</button>
+      <button id="createAnywayBtn" type="button" class="warning-btn">Создать машину</button>
+      <button id="cancelSingleCardBtn" type="button" class="secondary">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Карточка массовой проверки всех расходов с галочками по направлениям -->
+  <div id="auditActionCard" class="card">
+    <div id="auditCardTitle" class="card-title"></div>
+    <div id="auditCardDesc"></div>
+    <div class="audit-toolbar">
+      <div style="display: flex; gap: 6px;">
+        <button id="auditCheckAllBtn" type="button" class="secondary small">Выбрать все</button>
+        <button id="auditUncheckAllBtn" type="button" class="secondary small">Снять все</button>
+      </div>
+      <span id="auditSelectedCount" class="hint" style="margin: 0; font-weight: 600;"></span>
+    </div>
+    <input id="auditFilterInput" type="text" class="audit-filter-input" placeholder="Быстрый поиск направления в списке…" autocomplete="off" />
+    <ul id="auditCardList" class="card-list"></ul>
+    <div class="row">
+      <button id="confirmAuditBtn" type="button" class="success-btn">Подтвердить</button>
+      <button id="cancelAuditBtn" type="button" class="secondary">Пропустить / Отмена</button>
+    </div>
+  </div>
+
+  <!-- Панель истории -->
+  <div id="historyCard" class="card">
+    <div class="header" style="margin-bottom: 6px;">
+      <span class="card-title" style="margin: 0;">История операций</span>
+      <div class="header-actions">
+        <button id="exportCsvBtn" type="button" class="secondary small">CSV</button>
+        <button id="exportJsonBtn" type="button" class="secondary small">JSON</button>
+        <button id="clearHistoryBtn" type="button" class="secondary small">Очистить</button>
+      </div>
+    </div>
+    <div class="history-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>Рейс №</th>
+            <th>Направление</th>
+            <th>Номер</th>
+            <th>Заказов</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек и конфиг-файла -->
+  <div id="configModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Конфигурация и настройки WMS</span>
+        <button id="closeConfigBtn" type="button" class="secondary small">Закрыть</button>
+      </div>
+      <div class="modal-body">
+        <div class="row row-tight" style="justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; gap: 6px;">
+            <button id="presetTestBtn" type="button" class="secondary small">Тест (//)</button>
+            <button id="presetProdBtn" type="button" class="secondary small">Боевой (//)</button>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button id="importConfigBtn" type="button" class="secondary small">Импорт JSON</button>
+            <button id="exportConfigBtn" type="button" class="secondary small">Экспорт JSON</button>
+            <input id="configFileInput" type="file" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+
+        <label for="cfgBaseUrl">Адрес сервера WMS (baseUrl)</label>
+        <input id="cfgBaseUrl" type="text" placeholder="/*/" />
+
+        <div class="cfg-grid">
+          <div>
+            <label for="cfgWhseId">ID склада (whse.id)</label>
+            <input id="cfgWhseId" type="text" />
+          </div>
+          <div>
+            <label for="cfgWhseName">Имя склада (whse.name)</label>
+            <input id="cfgWhseName" type="text" />
+          </div>
+          <div>
+            <label for="cfgOwnerId">ID владельца (owner.id)</label>
+            <input id="cfgOwnerId" type="text" />
+          </div>
+          <div>
+            <label for="cfgOwnerName">Имя владельца (owner.name)</label>
+            <input id="cfgOwnerName" type="text" />
+          </div>
+          <div>
+            <label for="cfgDefaultStatus">Начальный статус (status)</label>
+            <input id="cfgDefaultStatus" type="text" />
+          </div>
+          <div>
+            <label for="cfgPageSize">Размер страницы (pageSize)</label>
+            <input id="cfgPageSize" type="number" min="10" max="1000" />
+          </div>
+          <div>
+            <label for="cfgPrinterId">ID принтера (printerId)</label>
+            <input id="cfgPrinterId" type="text" />
+          </div>
+          <div>
+            <label for="cfgPrinterCopies">Кол-во копий (printerCopies)</label>
+            <input id="cfgPrinterCopies" type="number" min="1" max="50" />
+          </div>
+        </div>
+
+        <label for="cfgRawJson">Сырой JSON конфига (можно править напрямую)</label>
+        <textarea id="cfgRawJson" rows="6"></textarea>
+
+        <div class="row" style="justify-content: flex-end;">
+          <button id="resetConfigBtn" type="button" class="secondary">Сбросить по умолчанию</button>
+          <button id="saveConfigBtn" type="button" class="success-btn">Сохранить конфиг</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно FAQ -->
+  <div id="faqModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Справка по работе расширения</span>
+        <button id="closeFaqBtn" type="button" class="secondary small">Закрыть</button>
+      </div>
+      <div class="modal-body">
+        <h3>Для чего нужно это расширение?</h3>
+        <p>Расширение помогает быстро создавать машины (рейсы) в складской системе WMS и привязывать к ним готовые к отгрузке заказы по нужным направлениям без ручного заполнения карточек.</p>
+
+        <h3>Работа в фоновом режиме</h3>
+        <p>Создание машин и привязка заказов выполняются в фоне: даже если вы закроете всплывающее окно расширения или переключитесь на другую вкладку, начатая операция продолжится до конца, а результат сохранится в истории.</p>
+
+        <h3>Как работать с полями</h3>
+        <ul>
+          <li><strong>Направление:</strong> начните вводить название — список сразу отфильтруется по началу слова.</li>
+          <li><strong>Модель и Номер машины:</strong> необязательные поля. Если поле «Номер машины» пустое, туда автоматически подставится название направления.</li>
+          <li><strong>Галочка «Сразу найти и привязать свободные расходы»:</strong> после создания машины расширение само найдёт все непривязанные заказы этого направления и добавит их в рейс.</li>
+        </ul>
+
+        <h3>Что делает каждая кнопка</h3>
+        <ul>
+          <li><strong>Создать машину:</strong> проверяет, нет ли уже открытой машины по этому направлению или номеру. Если машина уже есть — предупредит и предложит привязать заказы к ней либо создать ещё одну.</li>
+          <li><strong>Найти заказы:</strong> показывает, сколько свободных заказов есть по выбранному направлению, и предлагает привязать их к существующей машине или создать новую.</li>
+          <li><strong>Проверить расходы:</strong> проверяет все незавершённые заказы на складе с указанным направлением, к которым ещё не привязана машина. Сначала покажет направления с уже открытыми машинами, затем — список направлений, для которых нужно создать новые машины. В обоих списках можно выборочно снять или поставить галочки у отдельных направлений.</li>
+          <li><strong>Настройки / Конфиг:</strong> позволяет переключить адрес сервера (тестовый или боевой), изменить параметры склада, принтера и выгрузить или загрузить файл конфигурации в формате JSON.</li>
+          <li><strong>История:</strong> хранит список созданных и обработанных машин с количеством привязанных заказов и позволяет выгрузить отчёт в CSV (для Excel) или JSON.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
